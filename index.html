@@ -349,7 +349,7 @@
 
   const recordedVoice = new Audio("/assets/voz-sassa-hube.mp3");
   recordedVoice.preload = "auto";
-  recordedVoice.volume = 1;
+  recordedVoice.volume = 0.42;
   function speakSignature() {
     status.textContent = "David Sassa — assinatura oficial da Sassa Hube.";
     recordedVoice.currentTime = 0;
@@ -374,6 +374,8 @@
         playing = true;
         button.disabled = true;
         button.querySelector("span").textContent = "A assinatura está a tocar…";
+        recordedVoice.pause();
+        recordedVoice.currentTime = 0;
         recordedVoice.pause();
         recordedVoice.currentTime = 0;
         status.textContent = "Uma melodia original de piano para receber quem chega ao Sassa Hube.";
@@ -407,7 +409,7 @@
         arpeggio.forEach(([note, at]) => piano(audioContext, notes[note], start + at, 0.72, 0.027));
 
         try { sessionStorage.setItem(playedKey, "1"); } catch (_) {}
-        window.setTimeout(speakSignature, 13000);
+        window.setTimeout(speakSignature, 4200);
         window.setTimeout(() => {
           playing = false;
           button.disabled = false;
