@@ -326,8 +326,8 @@
     if (playing) return Promise.resolve(true);
     try {
       audioContext = audioContext || new AudioCtx();
-      return audioContext.resume().then(() => {
-        if (audioContext.state !== "running") throw new Error("AudioContext suspenso");
+      return Promise.race([audioContext.resume().then(() => true), new Promise(resolve => window.setTimeout(() => resolve(false), 700))]).then((resumed) => {
+        if (resumed === false || audioContext.state !== "running") throw new Error("AudioContext suspenso");
         playing = true;
         button.disabled = true;
         button.querySelector("span").textContent = "A assinatura está a tocar…";
