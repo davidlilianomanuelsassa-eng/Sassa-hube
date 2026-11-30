@@ -86,6 +86,9 @@ Deno.serve(async (req: Request) => {
   }
 
   if (body.action === "invite_assistant") {
+    const resendApiKey = Deno.env.get("RESEND_API_KEY");
+    const fromEmail = Deno.env.get("SECRETARIA_FROM_EMAIL") || Deno.env.get("RESEND_FROM_EMAIL");
+    if (!resendApiKey || !fromEmail) return response({ error: "O envio de convites por e-mail ainda não está configurado." }, 503);
     const email = String(body.email || "").trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
       return response({ error: "Endereço de e-mail inválido." }, 400);
