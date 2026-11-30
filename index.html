@@ -347,30 +347,17 @@
     oscillator.stop(start + duration + 0.05);
   }
 
+  const recordedVoice = new Audio("/assets/voz-sassa-hube.mp3");
+  recordedVoice.preload = "auto";
+  recordedVoice.volume = 1;
   function speakSignature() {
-    if (!("speechSynthesis" in window) || !("SpeechSynthesisUtterance" in window)) {
-      status.textContent = "Sassa Hube — Aprender a conhecer para transformar.";
-      return;
-    }
-    try {
-      window.speechSynthesis.cancel();
-      const phrase = new SpeechSynthesisUtterance(
-        "Sassa Hube. Aprender a conhecer para transformar."
-      );
-      phrase.lang = "pt-PT";
-      phrase.rate = 0.88;
-      phrase.pitch = 0.92;
-      phrase.volume = 0.9;
-      const voices = window.speechSynthesis.getVoices();
-      const portugueseVoice = voices.find(voice => voice.lang.toLowerCase() === "pt-pt")
-        || voices.find(voice => voice.lang.toLowerCase().startsWith("pt"));
-      if (portugueseVoice) phrase.voice = portugueseVoice;
-      phrase.onstart = () => { status.textContent = "Sassa Hube — Aprender a conhecer para transformar."; };
-      phrase.onerror = () => { status.textContent = "Sassa Hube — Aprender a conhecer para transformar."; };
-      window.speechSynthesis.speak(phrase);
-    } catch (_) {
-      status.textContent = "Sassa Hube — Aprender a conhecer para transformar.";
-    }
+    status.textContent = "David Sassa — assinatura oficial da Sassa Hube.";
+    recordedVoice.currentTime = 0;
+    recordedVoice.play().catch(() => {
+      status.textContent = "Toque em «Ouvir assinatura novamente» para reproduzir a voz de David Sassa.";
+      button.hidden = false;
+      button.disabled = false;
+    });
   }
 
   function playSignature() {
@@ -387,6 +374,8 @@
         playing = true;
         button.disabled = true;
         button.querySelector("span").textContent = "A assinatura está a tocar…";
+        recordedVoice.pause();
+        recordedVoice.currentTime = 0;
         status.textContent = "Uma melodia original de piano para receber quem chega ao Sassa Hube.";
         const start = audioContext.currentTime + 0.08;
 
@@ -424,7 +413,7 @@
           button.disabled = false;
           button.querySelector("span").textContent = "Ouvir assinatura novamente";
           status.textContent = "Sassa Hube — Aprender a conhecer para transformar.";
-        }, 17500);
+        }, 20500);
         return true;
       }).catch(() => {
         playing = false;
