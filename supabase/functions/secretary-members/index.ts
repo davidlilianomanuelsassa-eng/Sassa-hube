@@ -46,12 +46,7 @@ Deno.serve(async (req: Request) => {
   const url = Deno.env.get("SUPABASE_URL");
   const anon = Deno.env.get("SUPABASE_ANON_KEY");
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  const resendApiKey = Deno.env.get("RESEND_API_KEY");
-  const fromEmail = Deno.env.get("SECRETARIA_FROM_EMAIL") || Deno.env.get("RESEND_FROM_EMAIL");
   if (!url || !anon || !service) return response({ error: "Serviço de autenticação não configurado." }, 503);
-  if (!resendApiKey || !fromEmail) {
-    return response({ error: "O envio de convites por e-mail ainda não está configurado. Define RESEND_API_KEY e SECRETARIA_FROM_EMAIL." }, 503);
-  }
 
   const auth = createClient(url, anon);
   const { data: { user }, error: authError } = await auth.auth.getUser(token);
@@ -71,6 +66,24 @@ Deno.serve(async (req: Request) => {
     permissions?: string[];
   };
   try { body = await req.json(); } catch { return response({ error: "Pedido inválido." }, 400); }
+
+  if (body.action === "reset_assistant_password") {
+    const id = String(body.user_id || "");
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return response({ error: "Utilizador inválido." }, 400);
+    const { data: member, error: memberError } = await admin.from("site_members").select("role,status").eq("user_id", id).maybeSingle();
+    if (memberError || !member || member.role !== "assistant" || member.status !== "active") return response({ error: "A conta não é uma assistente activa." }, 404);
+    const { data: targetData, error: targetError } = await admin.auth.admin.getUserById(id);
+    const email = targetData?.user?.email;
+    if (targetError || !email) return response({ error: "Não foi possível localizar o e-mail da assistente." }, 404);
+    const redirectTo = "https://sassa-hube.vercel.app/redefinir-senha.html?flow=secretaria-first-access";
+    const { data: linkData, error: linkError } = await admin.auth.admin.generateLink({ type: "recovery", email, options: { redirectTo } });
+    if (linkError || !linkData?.properties?.action_link) {
+      console.error("Secretary first access link error:", linkError);
+      return response({ error: "Não foi possível gerar o link de primeiro acesso." }, 502);
+    }
+    await admin.from("secretary_audit_logs").insert({ actor_id: user.id, action: "assistant_first_access_link_generated", target_type: "site_member", target_id: id, details: { email } });
+    return response({ success: true, email, action_link: linkData.properties.action_link });
+  }
 
   if (body.action === "invite_assistant") {
     const email = String(body.email || "").trim().toLowerCase();
