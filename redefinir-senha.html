@@ -32,7 +32,9 @@ button:disabled{opacity:.65;cursor:wait}#mensagem{margin-top:18px;line-height:1.
  const emailInput=document.getElementById("email");
  const senhaInput=document.getElementById("senha");
  const confirmacaoInput=document.getElementById("confirmacao");
- let cliente=null,inviteUser=null,submitting=false;\n const firstAccess=new URLSearchParams(location.search).get("flow")==="secretaria-first-access";\n if(firstAccess){document.getElementById("titulo").textContent="Activar primeiro acesso";document.getElementById("subtitulo").textContent="Esta conta já foi aprovada pelo proprietário. Define uma palavra-passe para começares a utilizar o Campo da Secretaria.";guardar.textContent="Guardar palavra-passe";}
+ let cliente=null,inviteUser=null,submitting=false;
+ const firstAccess=new URLSearchParams(location.search).get("flow")==="secretaria-first-access";
+ if(firstAccess){document.getElementById("titulo").textContent="Activar primeiro acesso";document.getElementById("subtitulo").textContent="Esta conta já foi aprovada pelo proprietário. Define uma palavra-passe para começares a utilizar o Campo da Secretaria.";guardar.textContent="Guardar palavra-passe";}
  function show(text){mensagem.textContent=text;}
  function initClient(){
    if(!window.supabase||!window.SUPABASE_URL||!window.SUPABASE_ANON_KEY){
@@ -74,7 +76,14 @@ button:disabled{opacity:.65;cursor:wait}#mensagem{margin-top:18px;line-height:1.
    try{
      const passwordResult=await cliente.auth.updateUser({password:senha});
      if(passwordResult.error){show("Não foi possível guardar a palavra-passe: "+passwordResult.error.message);return;}
-     if(firstAccess){\n       await cliente.auth.signOut();\n       formulario.hidden=true;\n       show("Palavra-passe criada com sucesso. A conta já está activa. Podes agora iniciar sessão no Campo da Secretaria.");\n       const link=document.createElement("a");link.href="secretaria.html";link.textContent="Abrir o Campo da Secretaria";link.style.display="inline-block";link.style.marginTop="12px";document.querySelector(".painel").append(link);\n       return;\n     }\n     const invokeResult=await cliente.functions.invoke("secretary-onboarding",{body:{action:"invite_request"}});
+     if(firstAccess){
+       await cliente.auth.signOut();
+       formulario.hidden=true;
+       show("Palavra-passe criada com sucesso. A conta já está activa. Podes agora iniciar sessão no Campo da Secretaria.");
+       const link=document.createElement("a");link.href="secretaria.html";link.textContent="Abrir o Campo da Secretaria";link.style.display="inline-block";link.style.marginTop="12px";document.querySelector(".painel").append(link);
+       return;
+     }
+     const invokeResult=await cliente.functions.invoke("secretary-onboarding",{body:{action:"invite_request"}});
      if(invokeResult.error||!invokeResult.data||!invokeResult.data.success){
        const detail=(invokeResult.data&&invokeResult.data.error)||(invokeResult.error&&invokeResult.error.message)||"Erro desconhecido";
        show("A palavra-passe foi guardada, mas o pedido não foi registado. Detalhe: "+detail+". Tenta novamente ou pede ao proprietário um novo convite.");return;
