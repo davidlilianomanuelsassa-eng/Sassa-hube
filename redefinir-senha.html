@@ -13,8 +13,8 @@ button{width:100%;padding:13px;border:0;border-radius:7px;background:#087e8b;col
 button:disabled{opacity:.65;cursor:wait}#mensagem{margin-top:18px;line-height:1.5;overflow-wrap:anywhere}
 </style></head>
 <body><main class="painel">
-<h1>Solicitar acesso à Secretaria</h1>
-<p class="subtitulo">O e-mail abaixo é o endereço associado ao convite e não pode ser alterado. Cria uma palavra-passe e confirma-a para enviar o pedido de acesso.</p>
+<h1 id="titulo">Solicitar acesso à Secretaria</h1>
+<p class="subtitulo" id="subtitulo">O e-mail abaixo é o endereço associado ao convite e não pode ser alterado. Cria uma palavra-passe e confirma-a para enviar o pedido de acesso.</p>
 <form id="formulario" hidden novalidate>
 <label for="email">E-mail do convite</label><input id="email" type="email" autocomplete="username" readonly required>
 <label for="senha">Criar palavra-passe</label><input id="senha" type="password" minlength="12" autocomplete="new-password" required><small>Usa pelo menos 12 caracteres. Se o campo estiver incompleto, a página explicará o que falta.</small>
@@ -32,7 +32,7 @@ button:disabled{opacity:.65;cursor:wait}#mensagem{margin-top:18px;line-height:1.
  const emailInput=document.getElementById("email");
  const senhaInput=document.getElementById("senha");
  const confirmacaoInput=document.getElementById("confirmacao");
- let cliente=null,inviteUser=null,submitting=false;
+ let cliente=null,inviteUser=null,submitting=false;\n const firstAccess=new URLSearchParams(location.search).get("flow")==="secretaria-first-access";\n if(firstAccess){document.getElementById("titulo").textContent="Activar primeiro acesso";document.getElementById("subtitulo").textContent="Esta conta já foi aprovada pelo proprietário. Define uma palavra-passe para começares a utilizar o Campo da Secretaria.";guardar.textContent="Guardar palavra-passe";}
  function show(text){mensagem.textContent=text;}
  function initClient(){
    if(!window.supabase||!window.SUPABASE_URL||!window.SUPABASE_ANON_KEY){
@@ -53,7 +53,7 @@ button:disabled{opacity:.65;cursor:wait}#mensagem{margin-top:18px;line-height:1.
      inviteUser=user;
      emailInput.value=user.email;
      formulario.hidden=false;
-     show("Convite validado para " + user.email + ". Cria a palavra-passe e envia o pedido para aprovação.");
+     show(firstAccess ? "Conta activa validada para "+user.email+". Cria a tua palavra-passe para entrar." : "Convite validado para " + user.email + ". Cria a palavra-passe e envia o pedido para aprovação.");
    }catch(e){show("Não foi possível validar o convite. Actualiza a página ou pede um novo link.");}
  }
  formulario.addEventListener("submit",async function(evento){
@@ -70,11 +70,11 @@ button:disabled{opacity:.65;cursor:wait}#mensagem{margin-top:18px;line-height:1.
    if(email!==String(inviteUser.email||"").trim().toLowerCase()){show("O e-mail deve ser igual ao endereço do convite.");return;}
    if(senha.length<12){show("A palavra-passe deve ter pelo menos 12 caracteres.");return;}
    if(senha!==confirmacao){show("As duas palavras-passe não coincidem.");return;}
-   submitting=true;guardar.disabled=true;show("A guardar a palavra-passe e a enviar o pedido...");
+   submitting=true;guardar.disabled=true;show(firstAccess ? "A guardar a tua palavra-passe..." : "A guardar a palavra-passe e a enviar o pedido...");
    try{
      const passwordResult=await cliente.auth.updateUser({password:senha});
      if(passwordResult.error){show("Não foi possível guardar a palavra-passe: "+passwordResult.error.message);return;}
-     const invokeResult=await cliente.functions.invoke("secretary-onboarding",{body:{action:"invite_request"}});
+     if(firstAccess){\n       await cliente.auth.signOut();\n       formulario.hidden=true;\n       show("Palavra-passe criada com sucesso. A conta já está activa. Podes agora iniciar sessão no Campo da Secretaria.");\n       const link=document.createElement("a");link.href="secretaria.html";link.textContent="Abrir o Campo da Secretaria";link.style.display="inline-block";link.style.marginTop="12px";document.querySelector(".painel").append(link);\n       return;\n     }\n     const invokeResult=await cliente.functions.invoke("secretary-onboarding",{body:{action:"invite_request"}});
      if(invokeResult.error||!invokeResult.data||!invokeResult.data.success){
        const detail=(invokeResult.data&&invokeResult.data.error)||(invokeResult.error&&invokeResult.error.message)||"Erro desconhecido";
        show("A palavra-passe foi guardada, mas o pedido não foi registado. Detalhe: "+detail+". Tenta novamente ou pede ao proprietário um novo convite.");return;
