@@ -80,6 +80,10 @@
       <a class="hero-masterclass-secondary" href="#biblioteca">Explorar a biblioteca <span>↓</span></a>
     </div>
     <div class="hero-masterclass-signature"><span class="hero-masterclass-monogram">SH</span><span><strong>EDUCAÇÃO · CULTURA · INVESTIGAÇÃO</strong><small>Aprender para transformar</small></span></div>
+  <div id="sassaSoundControl" class="sassa-sound-control" aria-live="polite">
+    <button id="sassaSoundButton" type="button" aria-label="Ouvir a assinatura sonora da Sassa Hube">♫ <span>Ouvir assinatura sonora</span></button>
+    <span id="sassaSoundStatus">Uma experiência sonora de 15 segundos</span>
+  </div>
   </div>
   <div class="hero-masterclass-side">LER · APRENDER · EVOLUIR <span>2026</span></div>
   <a class="hero-masterclass-scroll" href="#areas" aria-label="Descer para explorar"><span></span> DESCUBRA O SASSA HUBE</a>
@@ -279,6 +283,144 @@
   }));
 })();
 </script>
+
+
+<script>
+/* Assinatura sonora original Sassa Hube — síntese musical própria, 15 segundos. */
+(() => {
+  const button = document.getElementById("sassaSoundButton");
+  const status = document.getElementById("sassaSoundStatus");
+  const control = document.getElementById("sassaSoundControl");
+  if (!button || !status || !control) return;
+
+  const playedKey = "sassa-hube-signature-played";
+  let audioContext = null;
+  let playing = false;
+
+  const notes = {
+    C4:261.63, E4:329.63, G4:392.00, B4:493.88, D5:587.33,
+    E5:659.25, G5:783.99, A4:440.00, C5:523.25, F4:349.23,
+    A3:220.00, C3:130.81, F3:174.61, G3:196.00, D4:293.66
+  };
+
+  function tone(ctx, frequency, start, duration, volume, type, endVolume) {
+    const oscillator = ctx.createOscillator();
+    const gain = ctx.createGain();
+    oscillator.type = type || "sine";
+    oscillator.frequency.setValueAtTime(frequency, start);
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, volume), start + 0.045);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0001, endVolume || 0.0001), start + duration);
+    oscillator.connect(gain);
+    gain.connect(ctx.destination);
+    oscillator.start(start);
+    oscillator.stop(start + duration + 0.03);
+  }
+
+  function playSignature() {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) {
+      status.textContent = "Este navegador não suporta reprodução sonora. Pode continuar a explorar.";
+      return Promise.resolve(false);
+    }
+    if (playing) return Promise.resolve(true);
+    try {
+      audioContext = audioContext || new AudioCtx();
+      return audioContext.resume().then(() => {
+        if (audioContext.state !== "running") throw new Error("AudioContext suspenso");
+        playing = true;
+        button.disabled = true;
+        button.querySelector("span").textContent = "A assinatura está a tocar…";
+        status.textContent = "15 segundos de conhecimento, inspiração e transformação.";
+        const start = audioContext.currentTime + 0.08;
+
+        /* Acordes suaves e luminosos: Cmaj9 → Am7 → Fmaj7 → Gsus4/G. */
+        const chords = [
+          {at:0, notes:["C3","G3","B4","D5"]},
+          {at:3.7, notes:["A3","E4","G4","C5"]},
+          {at:7.4, notes:["F3","C4","E4","A4"]},
+          {at:11.1, notes:["G3","D4","G4","C5"]}
+        ];
+        chords.forEach(chord => chord.notes.forEach((note, i) => {
+          tone(audioContext, notes[note], start + chord.at, 3.65, i < 2 ? 0.025 : 0.012, "sine", 0.0001);
+        }));
+
+        const melody = [
+          ["E5",0.35],["G5",1.05],["D5",1.85],["B4",2.55],
+          ["C5",3.95],["E5",4.65],["A4",5.45],["G4",6.15],
+          ["A4",7.65],["C5",8.35],["E5",9.15],["D5",9.85],
+          ["B4",11.35],["D5",12.05],["G5",12.85],["E5",13.55]
+        ];
+        melody.forEach(([note, at]) => {
+          tone(audioContext, notes[note], start + at, 0.72, 0.065, "triangle", 0.0001);
+          tone(audioContext, notes[note] * 2, start + at, 0.48, 0.012, "sine", 0.0001);
+        });
+
+        /* Pequenas notas de piano sintetizado dão brilho sem competir com a leitura. */
+        const arpeggio = [
+          ["C5",0.0],["G4",0.72],["E5",1.45],["D5",2.2],
+          ["A4",3.75],["E5",4.48],["C5",5.2],["G4",5.95],
+          ["F4",7.45],["C5",8.18],["A4",8.9],["E5",9.65],
+          ["G4",11.15],["D5",11.88],["B4",12.6],["G5",13.35]
+        ];
+        arpeggio.forEach(([note, at]) => {
+          tone(audioContext, notes[note], start + at, 0.42, 0.022, "sine", 0.0001);
+        });
+
+        try { sessionStorage.setItem(playedKey, "1"); } catch (_) {}
+        window.setTimeout(() => {
+          playing = false;
+          button.disabled = false;
+          button.querySelector("span").textContent = "Ouvir assinatura novamente";
+          status.textContent = "A assinatura sonora terminou. Bem-vindo ao Sassa Hube.";
+        }, 15200);
+        return true;
+      }).catch(() => {
+        playing = false;
+        button.disabled = false;
+        button.querySelector("span").textContent = "Ativar som";
+        status.textContent = "O navegador bloqueou o início automático. Toque para ouvir os 15 segundos.";
+        return false;
+      });
+    } catch (_) {
+      button.hidden = false;
+      status.textContent = "Toque em «Ativar som» para ouvir a assinatura sonora.";
+      return Promise.resolve(false);
+    }
+  }
+
+  button.addEventListener("click", () => { playSignature(); });
+  try {
+    if (sessionStorage.getItem(playedKey) === "1") {
+      button.querySelector("span").textContent = "Ouvir assinatura sonora";
+      status.textContent = "A assinatura já foi reproduzida nesta sessão.";
+      return;
+    }
+  } catch (_) {}
+
+  button.hidden = true;
+  window.addEventListener("load", () => {
+    playSignature().then(started => {
+      if (!started) {
+        button.hidden = false;
+        button.querySelector("span").textContent = "Ativar som";
+      } else {
+        button.hidden = false;
+      }
+    });
+  }, { once: true });
+})();
+</script>
+<style>
+.sassa-sound-control{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:18px}
+.sassa-sound-control button{border:1px solid rgba(201,155,75,.75);border-radius:999px;background:rgba(16,43,80,.78);color:#f5d99f;padding:10px 16px;font:600 12px 'DM Sans',sans-serif;letter-spacing:.02em;cursor:pointer;backdrop-filter:blur(8px)}
+.sassa-sound-control button:hover{background:rgba(201,155,75,.2)}
+.sassa-sound-control button:focus-visible{outline:3px solid #f5d99f;outline-offset:3px}
+.sassa-sound-control button:disabled{opacity:.8;cursor:default}
+.sassa-sound-control button[hidden]{display:none}
+.sassa-sound-control>span{color:rgba(255,255,255,.78);font:500 11px 'DM Sans',sans-serif}
+@media(max-width:600px){.sassa-sound-control{gap:7px}.sassa-sound-control>span{max-width:240px}}
+</style>
 
 </body>
 </html>
